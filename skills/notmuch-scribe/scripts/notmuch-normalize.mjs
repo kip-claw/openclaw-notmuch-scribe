@@ -156,14 +156,17 @@ async function main() {
     if (self && from === self) wroteInThread = true;
   }
 
-  // Classify using the newest message first: a thread you're actively in
-  // (mailing-list digest aside) usually hinges on the latest reply.
+  // A thread you personally wrote in is never auto-filtered, whichever
+  // message set the prefilter signal — matching Gmail's own documented
+  // behavior ("the prefilter keeps every thread the owner wrote in,
+  // whatever its labels"). Skip classification entirely in that case: it
+  // also saves the header-fetch fallback's round trips.
   let prefilter = null;
-  for (let i = messages.length - 1; i >= 0 && !prefilter; i--) {
-    prefilter = await classify(messages[i], self);
-    // A thread you personally wrote in is never auto-filtered.
-    if (prefilter && self && fromAddress(messages[i].headers?.From) === self) {
-      prefilter = null;
+  if (!wroteInThread) {
+    // Classify using the newest message first: a thread you're actively in
+    // usually hinges on the latest reply.
+    for (let i = messages.length - 1; i >= 0 && !prefilter; i--) {
+      prefilter = await classify(messages[i], self);
     }
   }
 

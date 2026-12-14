@@ -40,7 +40,21 @@ node skills/notmuch-scribe/scripts/notmuch-read.mjs thread --id <a-thread-id> \
 A normalized record with `"prefilter": null` and a `triage_request` block is
 a candidate for ingestion into Knowledge; anything else (`automated-sender`,
 `list-mail`, `bulk-category`) was filtered out deterministically and never
-needs to reach a model.
+needs to reach a model. A thread the `--self` address wrote in anywhere is
+always kept, regardless of what the prefilter would otherwise say.
+
+## Run the test suite
+
+```bash
+node skills/notmuch-scribe/scripts/test/run.mjs
+```
+
+These are black-box tests against synthetic fixtures (no live SSH/notmuch
+access needed) covering the prefilter logic, including the
+thread-you-wrote-in override above. They don't cover the List-Id/
+List-Unsubscribe header-fetch fallback, which needs a real notmuch
+connection — that path is exercised by running the scripts against a real
+archive instead (see "Try it" above).
 
 ## Running a manual test turn
 

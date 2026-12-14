@@ -12,6 +12,10 @@ so relative paths land there. Call this skill's `scripts/` by full path. When
 the run ends — finished, stopped early, or failed — remove the folder with
 `rm -rf`. Never leave copies of mail anywhere else.
 
+Before step 1, run `node <skill>/scripts/find-knowledge-source-ingest.mjs`
+once and keep its printed path — step 7 needs it. Don't search for it
+yourself or guess an install-specific path.
+
 ## Steps
 
 1. **Connection.** Run `node <skill>/scripts/notmuch-read.mjs check`. On
@@ -67,10 +71,10 @@ the run ends — finished, stopped early, or failed — remove the folder with
 
 7. **Ingest**, oldest first, one thread at a time:
    1. Note the source key `notmuch:<account>/<thread-id>`.
-   2. Run `source-manifest.mjs snapshot` (from the installed
-      `knowledge-source-ingest` skill) over the thread's normalized
-      messages, then `source-manifest.mjs plan` against any prior snapshots
-      for this source key.
+   2. Run `<knowledge-source-ingest dir>/scripts/source-manifest.mjs
+      snapshot` (the path from the working-files step above) over the
+      thread's normalized messages, then `source-manifest.mjs plan` against
+      any prior snapshots for this source key.
    3. Find or create the canonical `source` page
       (`source_key: notmuch:<account>`), then route the kept content through
       `knowledge-ingest` (and `knowledge-entities` for people, companies,

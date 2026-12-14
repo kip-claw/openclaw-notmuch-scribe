@@ -21,16 +21,25 @@ plugin). Read that skill's `references/sources.md`,
   shell never interprets them.
 - `scripts/notmuch-normalize.mjs` — flattens a thread's MIME tree to plain
   text, strips quoted replies, and applies a deterministic prefilter
-  (`automated-sender`, `list-mail`, `bulk-category`, or `null` to keep).
-  Anything not filtered out gets a `triage_request`: a short excerpt and two
-  questions (worth remembering? what kind?) for the agent's decision model.
+  (`automated-sender`, `list-mail`, `bulk-category`, or `null` to keep). A
+  thread the configured `--self` address wrote in anywhere is never
+  filtered, whatever its other messages look like. Anything not filtered
+  out gets a `triage_request`: a short excerpt and two questions (worth
+  remembering? what kind?) for the agent's decision model.
+- `scripts/find-knowledge-source-ingest.mjs` — locates the installed
+  Knowledge plugin's `knowledge-source-ingest` skill directory, so the rest
+  of this skill never has to hardcode or guess an install-specific path.
 
 Everything after normalization — the manifest, diffing, and publication —
 uses `knowledge-source-ingest`'s own generic `scripts/source-manifest.mjs`
-and `knowledge_publish_batch`. This skill does not reimplement them; locate
-the installed Knowledge plugin's `knowledge-source-ingest` skill directory
-(same install that provides `gmail-read.mjs`/`slack-read-normalize.mjs`) and
-call its `source-manifest.mjs` by full path.
+and `knowledge_publish_batch`. This skill does not reimplement them. Run
+`node scripts/find-knowledge-source-ingest.mjs` to get its installed
+directory's full path (same install that provides
+`gmail-read.mjs`/`slack-read-normalize.mjs`) — don't guess the path or
+search for it yourself; a live test run showed that goes badly. It checks
+`KNOWLEDGE_SOURCE_INGEST_DIR` first if that's set, then resolves it from the
+installed `openclaw` binary. Call its `source-manifest.mjs` by the full path
+this prints.
 
 ## Contract
 
@@ -82,11 +91,11 @@ Same as `knowledge-source-ingest`'s contract, applied to this source:
    yourself using the same criteria (a decision, commitment, or news about
    people/projects is worth ingesting; routine mail is not). Record the
    outcome.
-6. For threads decided `ingest`, run
-   `scripts/source-manifest.mjs snapshot` (from the installed
-   `knowledge-source-ingest` skill) over the normalized messages, then
-   `scripts/source-manifest.mjs plan` against prior snapshots for the same
-   source key, then route the kept content through `knowledge-ingest`
+6. For threads decided `ingest`, run `source-manifest.mjs snapshot` (at the
+   path `scripts/find-knowledge-source-ingest.mjs` printed, under its own
+   `scripts/`) over the normalized messages, then `source-manifest.mjs plan`
+   against prior snapshots for the same source key, then route the kept
+   content through `knowledge-ingest`
    (`knowledge-entities` for people/company/project enrichment), following
    `knowledge-source-ingest`'s own publication conventions exactly.
 7. Publish the snapshot page, then read back the canonical page, snapshot
