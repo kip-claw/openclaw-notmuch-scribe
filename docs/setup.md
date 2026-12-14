@@ -76,9 +76,40 @@ and if it hits that limit mid-run, send a follow-up turn to the *same*
 session key asking it to check what's already in Knowledge before continuing
 (nothing here is safely re-runnable from scratch without checking first).
 
+## Wiring the scheduled automation
+
+Two more things we only found by actually doing it, neither obvious from the
+docs:
+
+- **Creating the host automation from an agent's own `automations` tool call
+  fails** with `Requester-scoped automation can only use its owning
+  conversation's workspace` when the job targets a *different* session (the
+  owner-delegated worker `knowledge-automation` has you spawn via
+  `sessions_spawn`). Create the job with the operator CLI instead —
+  `openclaw automations add --session "session:<worker-key>" ...` — which
+  isn't scoped to a calling conversation's workspace the same way.
+- **The `plan`/`add` two-step only works within one turn.** `automations`
+  requires calling `action: "plan"` with your job name(s), then `action:
+  "add"` with a matching `position`, back to back in the same tool-calling
+  turn — a plan declared in an earlier, separate `openclaw agent` invocation
+  isn't recognized later. This doesn't apply when creating the job via the
+  CLI directly (as above), only via an agent's own tool call.
+- **`openclaw automations add` defaults to `delivery.mode: "announce"`**,
+  which fails outright on a Gateway with multiple channels configured unless
+  you pick one explicitly. Follow up with
+  `openclaw automations edit <id> --no-deliver` unless you actually want the
+  scribe's result pushed to a chat channel on every run.
+
+Verify with a real run, not just job creation:
+`openclaw automations run <id> --json`, then poll
+`openclaw automations runs <id> --json` until its `status` is no longer
+`running`/`pending`. Our first real scheduled run completed in ~2 minutes and
+correctly replied `NO_REPLY` — it recognized the checkpoint from an earlier
+manual test and had nothing new to ingest, with no duplication.
+
 ## Status
 
 The read and normalize scripts, and the skill itself, are built and have
 been run end-to-end against a real archive and a live Gateway — see
 [plan.md](plan.md#live-test-findings-2026-12-14) for what that test found.
-Not yet wired up: the scheduled OpenClaw automation (`knowledge-automation`).
+The scheduled OpenClaw automation is wired up and running (3x/weekday, see docs/setup.md).

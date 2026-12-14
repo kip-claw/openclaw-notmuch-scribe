@@ -13,7 +13,7 @@ archive and a live OpenClaw Gateway: real threads were fetched, prefiltered,
 triaged, and published into Knowledge, with independent readback
 verification. See [docs/plan.md](docs/plan.md#live-test-findings-2026-12-14)
 for what that test found, including one real decision-logic gap it
-surfaced and fixed. Not yet wired up: the scheduled OpenClaw automation.
+surfaced and fixed. The scheduled OpenClaw automation is wired up and verified with a real run (see docs/setup.md).
 
 ## Why
 
