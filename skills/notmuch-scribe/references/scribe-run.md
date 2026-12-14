@@ -81,7 +81,8 @@ yourself or guess an install-specific path.
       projects), following `knowledge-source-ingest`'s own publication
       conventions — one event, many entities; State rewritten in place, not
       appended; stable source citations.
-   4. Publish the snapshot page.
+   4. Publish the snapshot page titled `Notmuch snapshot · <subject> · <date>`
+      (subject, not the raw thread ID — see SKILL.md's contract).
    5. Update the checkpoint line for this thread to its final outcome.
 
 8. **Finish.** Update `Listed through:` on the checkpoint page to the time

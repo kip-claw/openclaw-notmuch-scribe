@@ -51,7 +51,13 @@ Same as `knowledge-source-ingest`'s contract, applied to this source:
   `provider: notmuch`, `source_key: notmuch:<account>`), reused on every run.
 - Each bounded run preserves a generated manifest as a `source` page with
   `source_role: snapshot`: exact coverage, observation time, manifest hash,
-  item count, completeness, watermark.
+  item count, completeness, watermark. Title it
+  `Notmuch snapshot · <subject> · <date>` — the subject, not the raw thread
+  ID, so it reads the same way the derived email page does
+  (`Email · <subject> · <date>`). Keep the thread ID and full source key in
+  the page's structured fields, not the title: a human browsing Knowledge
+  should never need to decode a notmuch thread ID to tell two snapshots
+  apart.
 - Email addresses are matched to person pages via an `email:<address>` alias
   and are never written into page prose.
 - No scheduler, connector daemon, or plugin-owned ingestion job is created
