@@ -83,6 +83,44 @@ Mirror that shape for notmuch:
    match people via an `email:<address>` alias the way the Gmail adapter
    does, not literal addresses in generated text.
 
+## Live test findings (2026-12-14)
+
+Ran the skill end-to-end against a real archive and a live Gateway, on two
+real threads that survived the deterministic prefilter. Both findings below
+are from that run, not speculation.
+
+1. **A session needs a real "durable chat type" to get Knowledge write
+   access at all.** An ad-hoc `openclaw agent --session-key <made-up-key>`
+   session resolves no memory audience — the Gateway logs
+   `memory_audience_denied: root session <key> has no durable chat type` —
+   so every Knowledge tool call fails. `openclaw agent exec` does stamp a
+   usable chat type, but by default runs against temporary, throwaway state,
+   not the Gateway's real persistent Knowledge store. The combination that
+   actually worked: create a real operator-owned session first
+   (`openclaw gateway call sessions.create --admin --params '{"agentId":"<agent-id>"}'`,
+   which stamps `chatType: "direct"`), then pass its returned `key` to
+   `openclaw agent --session-key <key> --message-file ...`. This hits the
+   live Gateway's real state with legitimate owner-attributed access. Any
+   future scheduled automation needs this same session shape, not an
+   improvised session key.
+2. **The decision model's `probability` and `kind` answers can disagree.**
+   One of the two test threads (an internal company newsletter digest) came
+   back from triage with `kind: routine` but `ingest probability: 0.99`. Our
+   scribe-run procedure's rule — "a probability of at least 0.5 means
+   ingest, regardless" — took the probability literally and ingested a
+   thread its own `kind` answer called routine. This is a real gap, not a
+   hypothetical one: a production run would need either a rule that treats
+   `kind: routine` as an override regardless of probability, or a triage
+   prompt that's pushed to keep the two fields consistent. Worth fixing
+   before any scheduled automation runs unattended.
+3. Everything else behaved as designed: the automated-sender and list-mail
+   prefilters fired correctly with no model involved, the genuinely
+   survived thread (a model-release announcement) was triaged and ingested
+   correctly, both ingested threads got a canonical source page, a snapshot
+   page, an email page, and a claim, structural verification passed, and no
+   email address appeared in any page prose (only in the structured
+   `source_key` field, which is the same place Gmail's own adapter puts it).
+
 ## Build sequence
 
 1. Read-only query script: list and fetch notmuch threads as JSON, tested

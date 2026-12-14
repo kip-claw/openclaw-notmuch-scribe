@@ -42,9 +42,29 @@ a candidate for ingestion into Knowledge; anything else (`automated-sender`,
 `list-mail`, `bulk-category`) was filtered out deterministically and never
 needs to reach a model.
 
+## Running a manual test turn
+
+The skill needs an agent turn with real Knowledge write access, which needs a
+session the Gateway recognizes as a durable, owner-attributed chat. An
+improvised `openclaw agent --session-key <anything>` session does not
+qualify and every Knowledge tool call will fail with
+`memory_audience_denied`. Create a real one first, as an operator:
+
+```bash
+openclaw gateway call sessions.create --admin \
+  --params '{"agentId":"<agent-id>"}' --json
+```
+
+Pass the `key` it returns to `openclaw agent --session-key <key> --message-file ...`.
+A single turn can be long-running (real ingestion involves several SSH round
+trips, model calls, and Knowledge writes) — give it a generous `--timeout`,
+and if it hits that limit mid-run, send a follow-up turn to the *same*
+session key asking it to check what's already in Knowledge before continuing
+(nothing here is safely re-runnable from scratch without checking first).
+
 ## Status
 
-The read and normalize scripts are built and tested against a real archive.
-Not yet wired up: the `SKILL.md` that routes an agent through triage and
-`knowledge_publish_batch`, and the scheduled OpenClaw automation. See
-[plan.md](plan.md) for the rest of the build sequence.
+The read and normalize scripts, and the skill itself, are built and have
+been run end-to-end against a real archive and a live Gateway — see
+[plan.md](plan.md#live-test-findings-2026-12-14) for what that test found.
+Not yet wired up: the scheduled OpenClaw automation (`knowledge-automation`).

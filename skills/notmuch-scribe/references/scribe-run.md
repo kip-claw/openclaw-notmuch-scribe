@@ -54,10 +54,13 @@ the run ends — finished, stopped early, or failed — remove the folder with
    never auto-filtered (the normalize script already enforces this).
 
 6. **Triage.** For each remaining record (it will have a `triage_request`),
-   call `decision_evaluate` with its `questions` unchanged. An explicit
-   `true` for `ingest`, or a `probabilityTrue` of at least 0.5 without one,
-   means ingest; otherwise skip with the `kind` answer as the reason
-   (`skipped (routine)`). Without a `decision_evaluate` tool, or an
+   call `decision_evaluate` with its `questions` unchanged. A `kind` answer of
+   `routine` always means skip (`skipped (routine)`), even when `ingest` or
+   `probabilityTrue` alone would say otherwise — a live test run showed these
+   two fields can disagree (a newsletter digest came back `kind: routine`
+   with `probabilityTrue: 0.99`), and `kind` is the more specific signal.
+   Otherwise, an explicit `true` for `ingest`, or a `probabilityTrue` of at
+   least 0.5, means ingest. Without a `decision_evaluate` tool, or an
    unavailable/abstaining result, decide yourself from the same excerpt and
    criteria, and write the reason as `skipped (rubric: <kind>)`. Write each
    decided thread's checkpoint line immediately.
