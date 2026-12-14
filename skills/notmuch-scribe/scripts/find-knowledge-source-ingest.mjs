@@ -9,13 +9,21 @@
 //
 // Resolution order:
 //   1. KNOWLEDGE_SOURCE_INGEST_DIR env var, if set (explicit override).
-//   2. Resolve the `openclaw` binary on PATH, follow its symlink chain (git
-//      installs put the real binary under .../openclaw/openclaw.mjs or
-//      similar inside a release directory), and look for
-//      dist/extensions/knowledge/skills/knowledge-source-ingest relative to
-//      that release root.
-//   3. Common npm-global install layout:
-//      <npm root -g>/openclaw/dist/extensions/knowledge/skills/knowledge-source-ingest
+//   2. `openclaw skills info knowledge-source-ingest --json`'s `baseDir`.
+//      This is the authoritative source: it comes from OpenClaw's own skill
+//      inventory, not from guessing at install layout. Earlier versions of
+//      this script walked up from `which openclaw`'s resolved binary, which
+//      is unreliable on a machine with more than one OpenClaw install on
+//      disk — confirmed the hard way: on a host with both a stale
+//      npm-global package and the actual running git-install release,
+//      `which openclaw` resolved to the stale copy (missing the Gmail
+//      adapter entirely), while `openclaw skills info` correctly named the
+//      git-install release actually in use.
+//   3. Fallback for older OpenClaw versions without `skills info --json`:
+//      resolve the `openclaw` binary on PATH, follow its symlink chain, and
+//      look for dist/extensions/knowledge/skills/knowledge-source-ingest
+//      relative to that release root, then the common npm-global layout.
+//      Treat this path as last-resort only — see the caveat above.
 //
 // Usage: node find-knowledge-source-ingest.mjs
 // Prints the resolved directory to stdout, or exits 1 with an explanation.
@@ -41,6 +49,22 @@ function fromEnv() {
   return envDir ? tryDir(envDir) : null;
 }
 
+function fromSkillsInfo() {
+  try {
+    const out = execFileSync(
+      "openclaw",
+      ["skills", "info", "knowledge-source-ingest", "--json"],
+      { encoding: "utf8" },
+    );
+    const parsed = JSON.parse(out);
+    return tryDir(parsed.baseDir);
+  } catch {
+    // Older OpenClaw without `skills info --json`, or the skill isn't
+    // installed under that exact name — fall through to the next strategy.
+    return null;
+  }
+}
+
 function fromOpenclawBinary() {
   try {
     const which = execFileSync("which", ["openclaw"], { encoding: "utf8" }).trim();
@@ -49,7 +73,8 @@ function fromOpenclawBinary() {
     // Walk upward from the resolved binary looking for a directory that
     // contains the expected relative skill path (covers both git-install
     // release layouts and npm-global package layouts without assuming
-    // which one is in use).
+    // which one is in use). Can resolve the wrong install if more than one
+    // exists on disk — see the module comment above.
     let dir = path.dirname(real);
     for (let i = 0; i < 6; i++) {
       const candidate = path.join(dir, REL_SKILL_PATH);
@@ -74,7 +99,8 @@ function fromNpmGlobalRoot() {
   }
 }
 
-const found = fromEnv() || fromOpenclawBinary() || fromNpmGlobalRoot();
+const found =
+  fromEnv() || fromSkillsInfo() || fromOpenclawBinary() || fromNpmGlobalRoot();
 
 if (!found) {
   console.error(

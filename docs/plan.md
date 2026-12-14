@@ -121,6 +121,23 @@ are from that run, not speculation.
    email address appeared in any page prose (only in the structured
    `source_key` field, which is the same place Gmail's own adapter puts it).
 
+## Correction (2026-12-14): the path resolver had a real bug
+
+[openclaw/openclaw#222419](https://github.com/openclaw/openclaw/issues/222419)
+got an automated review pointing at `openclaw skills info <name> --json`'s
+`baseDir` field as the authoritative way to locate an installed skill — and
+checking it against our own `find-knowledge-source-ingest.mjs` surfaced a
+real, reproducible bug, not a hypothetical one: on this machine, `which
+openclaw` resolves to a stale npm-global package (missing the Gmail adapter
+entirely), while the actually-running install is a separate git-install
+release. Our resolver's "walk up from `which openclaw`" strategy silently
+returned the wrong one. Fixed by making `openclaw skills info
+knowledge-source-ingest --json` the primary resolution strategy, with the
+old binary-walking approach kept only as a last-resort fallback for older
+OpenClaw versions without that command. A machine with more than one
+OpenClaw install on disk is exactly the kind of thing a resolver like this
+needs to get right, and the first version didn't.
+
 ## Build sequence
 
 1. Read-only query script: list and fetch notmuch threads as JSON, tested
