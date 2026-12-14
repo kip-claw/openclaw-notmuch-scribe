@@ -6,8 +6,13 @@ a [notmuch](https://notmuchmail.org/)-indexed mail archive into the
 OpenClaw's built-in "Learn from Mail" scribe does for Gmail through Composio
 — but for a self-hosted notmuch archive instead.
 
-**Status: scoping / early build.** Not yet functional. See
-[docs/plan.md](docs/plan.md) for the design this repo is working toward.
+**Status: early build.** The read/normalize scripts
+(`skills/notmuch-scribe/scripts/`) are working and tested against a real
+archive. The skill (`skills/notmuch-scribe/SKILL.md`) is drafted and routes
+an agent through triage and publication using OpenClaw's own
+`knowledge-source-ingest` conventions, but has not yet been run end-to-end
+through an actual OpenClaw agent turn or wired into a scheduled automation.
+See [docs/plan.md](docs/plan.md) for the full design and open questions.
 
 ## Why
 
